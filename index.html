@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>財務小管家 - 12個月版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-soft: #ffb7b2;
+            --secondary-soft: #b2e2f2;
+            --accent-gold: #ffd700;
+            --bg-pastel: #fff9f0;
+            --text-dark: #5a5a5a;
+        }
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-pastel);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-dark);
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5rem; color: #d4a373; margin-bottom: 10px; }
+        .header i { color: var(--accent-gold); margin-right: 10px; }
+
+        .month-selector {
+            display: flex;
+            overflow-x: auto;
+            gap: 12px;
+            padding: 15px 0;
+            margin-bottom: 25px;
+            justify-content: center;
+            scrollbar-width: none;
+        }
+        .month-selector::-webkit-scrollbar { display: none; }
+        .month-btn {
+            padding: 8px 18px;
+            background: white;
+            border: 2px solid #e9edc9;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #606c38;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        .month-btn.active {
+            background: #ccd5ae;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .card { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 20px; 
+            box-shadow: 0 8px 15px rgba(0,0,0,0.05);
+            border: 1px solid #f0ead2;
+        }
+        h2 { font-size: 1.4rem; margin-top: 0; color: #bc6c25; display: flex; align-items: center; }
+        h2 i { margin-right: 12px; font-size: 1.6rem; }
+
+        .form-group { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .form-group label { display: flex; align-items: center; font-weight: 500; font-size: 0.95rem; }
+        .form-group i { width: 25px; margin-right: 8px; color: #a98467; text-align: center; }
+        
+        input {
+            width: 110px; 
+            padding: 6px 10px; 
+            border: 2px solid #faedcd; 
+            border-radius: 10px; 
+            text-align: right;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            outline: none;
+        }
+        input:focus { border-color: #d4a373; }
+
+        .controls { margin-top: 30px; text-align: center; }
+        .save-btn {
+            background: #bc6c25; 
+            color: white; 
+            border: none; 
+            padding: 15px 40px; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            font-size: 1.1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(188, 108, 37, 0.3);
+            transition: 0.3s;
+        }
+        .save-btn:hover { transform: translateY(-3px); background: #a65d20; }
+
+        .charts-section { margin-top: 40px; display: grid; gap: 30px; }
+        .pie-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .chart-box { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 20px; 
+            height: 350px; 
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+        .chart-box h3 { font-size: 1rem; color: #a98467; margin-bottom: 10px; }
+        
+        @media (max-width: 900px) {
+            .main-grid, .pie-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1><i class="fa-solid fa-sack-dollar"></i>財務小管家</h1>
+        <p>12個月數據紀錄 ‧ 已新增房貸、車貸、信貸與家用支出</p>
+    </div>
+
+    <div class="month-selector" id="monthSelector"></div>
+
+    <div class="main-grid">
+        <div class="card">
+            <h2 id="monthTitle"><i class="fa-solid fa-vault"></i>資產項目 (1月)</h2>
+            <div id="assetFields">
+                <div class="form-group"><label><i class="fa-solid fa-building-columns"></i>銀行存款</label><input type="number" data-key="bank"></div>
+                <div class="form-group"><label><i class="fa-solid fa-chart-line"></i>股票/基金</label><input type="number" data-key="stocks"></div>
+                <div class="form-group"><label><i class="fa-solid fa-house-chimney"></i>房產價值</label><input type="number" data-key="real_estate"></div>
+                <div class="form-group"><label><i class="fa-solid fa-earth-americas"></i>外幣資產</label><input type="number" data-key="forex"></div>
+                <div class="form-group"><label><i class="fa-solid fa-hand-holding-dollar"></i>月收入</label><input type="number" data-key="monthly_inc"></div>
+                <div class="form-group"><label><i class="fa-solid fa-coins"></i>其他收入1</label><input type="number" data-key="inc1"></div>
+                <div class="form-group"><label><i class="fa-solid fa-coins"></i>其他收入2</label><input type="number" data-key="inc2"></div>
+                <div class="form-group"><label><i class="fa-solid fa-coins"></i>其他收入3</label><input type="number" data-key="inc3"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><i class="fa-solid fa-money-bill-transfer"></i>支出與負債</h2>
+            <div id="liabFields">
+                <div class="form-group"><label><i class="fa-solid fa-house-lock"></i>房貸支出</label><input type="number" data-key="mortgage"></div>
+                <div class="form-group"><label><i class="fa-solid fa-car"></i>車貸支出</label><input type="number" data-key="car_loan"></div>
+                <div class="form-group"><label><i class="fa-solid fa-user-tag"></i>信貸支出</label><input type="number" data-key="personal_loan"></div>
+                <div class="form-group"><label><i class="fa-solid fa-house-user"></i>家用支出</label><input type="number" data-key="household"></div>
+                <div class="form-group"><label><i class="fa-solid fa-file-invoice-dollar"></i>各類稅金</label><input type="number" data-key="taxes"></div>
+                <div class="form-group"><label><i class="fa-solid fa-shield-heart"></i>保費支出</label><input type="number" data-key="insurance"></div>
+                <div class="form-group"><label><i class="fa-solid fa-icons"></i>娛樂支出</label><input type="number" data-key="fun"></div>
+                <div class="form-group"><label><i class="fa-solid fa-cart-shopping"></i>其他支出1</label><input type="number" data-key="ex1"></div>
+                <div class="form-group"><label><i class="fa-solid fa-cart-shopping"></i>其他支出2</label><input type="number" data-key="ex2"></div>
+                <div class="form-group"><label><i class="fa-solid fa-cart-shopping"></i>其他支出3</label><input type="number" data-key="ex3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="save-btn" onclick="saveToLocal()"><i class="fa-solid fa-cloud-arrow-up"></i> 儲存 12 個月所有數據</button>
+    </div>
+
+    <div class="charts-section">
+        <div class="pie-row">
+            <div class="chart-box"><h3><i class="fa-solid fa-chart-pie"></i> 當月資產分布</h3><canvas id="assetPie"></canvas></div>
+            <div class="chart-box"><h3><i class="fa-solid fa-chart-simple"></i> 當月支出結構</h3><canvas id="liabPie"></canvas></div>
+            <div class="chart-box"><h3><i class="fa-solid fa-scale-balanced"></i> 資產/支出比例</h3><canvas id="ratioPie"></canvas></div>
+        </div>
+        <div class="chart-box" style="height: 450px;">
+            <h3><i class="fa-solid fa-chart-column"></i> 12 個月淨資產趨勢圖 (Bar Chart)</h3>
+            <canvas id="mainBarChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMonth = 0;
+    const months = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+    
+    let db = JSON.parse(localStorage.getItem('finance_cute_12mo_v2')) || Array.from({length: 12}, () => ({
+        bank: 500000, stocks: 200000, real_estate: 0, forex: 50000, monthly_inc: 50000, inc1: 0, inc2: 0, inc3: 0,
+        mortgage: 0, car_loan: 0, personal_loan: 0, household: 15000, taxes: 2000, insurance: 3000, fun: 5000, ex1: 0, ex2: 0, ex3: 0
+    }));
+
+    let charts = {};
+
+    function init() {
+        const selector = document.getElementById('monthSelector');
+        months.forEach((m, i) => {
+            const btn = document.createElement('button');
+            btn.className = `month-btn ${i === 0 ? 'active' : ''}`;
+            btn.innerText = m;
+            btn.onclick = () => switchMonth(i);
+            selector.appendChild(btn);
+        });
+
+        initCharts();
+        loadMonthData();
+        updateCharts();
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', (e) => {
+                db[currentMonth][e.target.dataset.key] = parseFloat(e.target.value) || 0;
+                updateCharts();
+            });
+        });
+    }
+
+    function switchMonth(index) {
+        currentMonth = index;
+        document.querySelectorAll('.month-btn').forEach((btn, i) => {
+            btn.classList.toggle('active', i === index);
+        });
+        document.getElementById('monthTitle').innerHTML = `<i class="fa-solid fa-vault"></i>資產項目 (${months[index]})`;
+        loadMonthData();
+        updateCharts();
+    }
+
+    function loadMonthData() {
+        const data = db[currentMonth];
+        document.querySelectorAll('input').forEach(input => {
+            input.value = data[input.dataset.key] || 0;
+        });
+    }
+
+    function saveToLocal() {
+        localStorage.setItem('finance_cute_12mo_v2', JSON.stringify(db));
+        alert('✨ 儲存成功！您的 12 個月財務藍圖已更新。');
+    }
+
+    function initCharts() {
+        const commonOpt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } };
+        
+        charts.asset = new Chart(document.getElementById('assetPie'), {
+            type: 'pie',
+            data: { labels: ['存款', '股票', '房產', '外幣', '月收', '其他'], datasets: [{ backgroundColor: ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff'] }] },
+            options: commonOpt
+        });
+
+        charts.liab = new Chart(document.getElementById('liabPie'), {
+            type: 'doughnut',
+            data: { labels: ['房貸', '車貸', '信貸', '家用', '稅金', '保險', '娛樂', '其他'], datasets: [{ backgroundColor: ['#ffc6ff', '#bdb2ff', '#a0c4ff', '#94d2bd', '#ffd6a5', '#ffadad', '#fdffb6', '#caffbf'] }] },
+            options: commonOpt
+        });
+
+        charts.ratio = new Chart(document.getElementById('ratioPie'), {
+            type: 'pie',
+            data: { labels: ['淨資產', '總支出'], datasets: [{ backgroundColor: ['#80ed99', '#f28482'] }] },
+            options: commonOpt
+        });
+
+        charts.bar = new Chart(document.getElementById('mainBarChart'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [{
+                    label: '每月淨資產 (資產總額 - 支出總額)',
+                    data: [],
+                    backgroundColor: '#bc6c25',
+                    borderRadius: 8
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    function updateCharts() {
+        const cur = db[currentMonth];
+        const aValues = [cur.bank, cur.stocks, cur.real_estate, cur.forex, cur.monthly_inc, cur.inc1+cur.inc2+cur.inc3];
+        charts.asset.data.datasets[0].data = aValues;
+        charts.asset.update();
+
+        const lValues = [cur.mortgage, cur.car_loan, cur.personal_loan, cur.household, cur.taxes, cur.insurance, cur.fun, cur.ex1+cur.ex2+cur.ex3];
+        charts.liab.data.datasets[0].data = lValues;
+        charts.liab.update();
+
+        const totalA = aValues.reduce((a, b) => a + b, 0);
+        const totalL = lValues.reduce((a, b) => a + b, 0);
+        charts.ratio.data.datasets[0].data = [(totalA - totalL) > 0 ? (totalA - totalL) : 0, totalL];
+        charts.ratio.update();
+
+        const barValues = db.map(m => {
+            const sumA = (m.bank||0)+(m.stocks||0)+(m.real_estate||0)+(m.forex||0)+(m.monthly_inc||0)+(m.inc1||0)+(m.inc2||0)+(m.inc3||0);
+            const sumL = (m.mortgage||0)+(m.car_loan||0)+(m.personal_loan||0)+(m.household||0)+(m.taxes||0)+(m.insurance||0)+(m.fun||0)+(m.ex1||0)+(m.ex2||0)+(m.ex3||0);
+            return sumA - sumL;
+        });
+        charts.bar.data.datasets[0].data = barValues;
+        charts.bar.update();
+    }
+
+    init();
+</script>
+</body>
+</html>
